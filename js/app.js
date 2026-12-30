@@ -1,49 +1,64 @@
 'use strict';
 
+const X = window.NokText;
+
 class NokShop {
   constructor(el, props) {
-    this.el = el; this.props = props;
-    this.state = { cart: {}, snd: false, done: false };
-    this.bodies = {}; this.TT = 15.6;
+    this.el = el; this.props = props; this.Q = {};
+    let won = {}; try { won = JSON.parse(X.store.get('nok-won')) || {}; } catch (e) { won = {}; }
+    X.pears.forEach((p) => { won[p.id] = Math.max(0, Math.min(99, Math.floor(Number(won[p.id]) || 0))); if (!won[p.id]) delete won[p.id]; });
+    this.state = { won, snd: false }; this.lastWon = X.store.get('nok-last');
+    this.TT = 15.6;
     this.arN = 1.1852; this.arF = 1.7273; this.arS = 1.7273; this.head = [0.7680, 0.4370, 0.8940]; this.slot = [0.5140, 0.6640]; this.slotH = 0.2450; this.grip = [0.1465, 0.8983, 0.3912, 1.5335];
-    this.data = [
-      { id: 'vil', name: 'Vilyams', fs: '11.8vw', h: '86vh', ph: 150, r: 44, price: 28000, bg: [31, 78, 134], fg: '#FFF3D6', src: 'assets/img/pear-vilyams.webp', alt: 'Tilla rang Vilyams noki', text: 'Sharbati iyakdan oqadigan nok. Sarg‘aygan kuni yeng, ertaga kech bo‘ladi.' },
-      { id: 'orm', name: 'O‘rmon go‘zali', fs: '9.6vw', h: '80vh', ph: 134, r: 46, price: 24000, bg: [143, 183, 201], fg: '#14243A', src: 'assets/img/pear-ormon.webp', alt: 'Bir yuzi qizil O‘rmon go‘zali noki', text: 'Quyosh tekkan yuzi qizaradi. Nordon-shirin, pishgach uzoq turmaydi.' },
-      { id: 'kon', name: 'Konferensiya', fs: '7.9vw', h: '86vh', ph: 152, r: 38, price: 26000, bg: [226, 169, 59], fg: '#14243A', src: 'assets/img/pear-konferensiya.webp', alt: 'Uzunchoq, zangori-jigarrang Konferensiya noki', text: 'Po‘sti dag‘al, eti mayin. Qattiqligidayoq shirin, yo‘lga olish uchun qulay.' },
-      { id: 'aba', name: 'Abate Fetel', fs: '10.6vw', h: '90vh', ph: 160, r: 36, price: 34000, bg: [142, 47, 34], fg: '#FFF3D6', src: 'assets/img/pear-abate.webp', alt: 'Bo‘yni uzun Abate Fetel noki', text: 'Bo‘yni uzun, hidi asalga yaqin. Pishloq yoniga tilib qo‘ying.' },
-      { id: 'kom', name: 'Komis', fs: '13.6vw', h: '76vh', ph: 128, r: 48, price: 38000, bg: [231, 156, 124], fg: '#14243A', src: 'assets/img/pear-komis.webp', alt: 'Dumaloq yashil Komis noki', text: 'Sariyog‘dek eriydi. Yarmini kesib, qoshiq bilan yesa ham bo‘ladi.' }
-    ];
+    this.data = X.pears.filter((p) => p.shop);
   }
-  pk() { return this.el && this.el.offsetWidth > 760 ? 1.45 : 1; }
-  q(n) { return this.el && this.el.querySelector('[data-x=' + n + ']'); }
+  pear(id) { return X.pears.find((p) => p.id === id); }
+  pk() { return this.el && this.el.offsetWidth > 760 ? 1.84 : 1.2; }
+  q(n) { return this.Q[n] || (this.Q[n] = this.el.querySelector('[data-x=' + n + ']')); }
   fmt(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); }
-  change(id, d) {
-    this.setState((s) => {
-        const c = { ...s.cart }; c[id] = Math.max(0, Math.min(9, (c[id] || 0) + d)); if (!c[id]) delete c[id];
-        return { cart: c, done: false };
-    });
-    if (d > 0) { this.crunch(); this.burst(this.mx, this.my, 12); } else this.knock(.6);
-  }
+  /* sarlavha shrifti: Caprasimo’da kirill yo‘q, rus tilida Bitter ishlaydi */
+  font(z) { return X.lang === 'ru' ? '900 ' + z + 'px Bitter, Georgia, serif' : '400 ' + z + 'px Caprasimo, "Cooper Black", Georgia, serif'; }
   setState(patch) {
-    Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);
+    Object.assign(this.state, patch);
     this.render();
     this.didUpdate();
   }
-  /* ---------- savat ko‘rinishi ---------- */
-  items() { return this.data.map((p, i) => ({ ...p, i, qty: this.state.cart[p.id] || 0 })); }
+  /* ---------- til ---------- */
+  setLang(l) {
+    X.lang = l; X.store.set('nok-lang', l); X.apply(document); this.words();
+    document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l)));
+    this.render(); this.alt = null; this.dirty = true; if (this.wallp && this.wallp.el.open) this.wallp.show();
+    const go = () => { if (X.lang !== l) return; this.words(); if (this.game) this.game.skin(); this.dirty = true; };
+    if (document.fonts && document.fonts.load) document.fonts.load(this.font(40), X.t('gSign') + X.t('end')).then(go, go); else go();
+  }
+  /* nav nomlari ustunga aniq sig‘adigan o‘lchamda */
+  words() {
+    const c = this.mc || (this.mc = document.createElement('canvas').getContext('2d')); c.font = this.font(100);
+    /* bosh sarlavha: desktopda bir qatorga, mobilda eng uzun so‘z sig‘adi */
+    const h = this.el.querySelector('.sky-h1-1'), hw = c.measureText(['h1a', 'h1b', 'h1c'].map((k) => X.t(k)).join(' ')).width / 100, hm = Math.max(...['h1a', 'h1b', 'h1c'].map((k) => c.measureText(X.t(k)).width)) / 100;
+    h.style.setProperty('--h1', Math.min(7.4, 87 / hw).toFixed(2)); this.el.querySelector('.endh').style.setProperty('--h2m', Math.min(12.8, 86 / (c.measureText(X.t('end')).width / 100)).toFixed(2)); h.style.setProperty('--h1m', Math.min(15.6, 84 / hm).toFixed(2));
+    this.data.forEach((p, i) => {
+      const n = this.el.querySelector('[data-pname="' + i + '"]'), name = X.name(p), w = Math.max(...name.split(' ').map((a) => c.measureText(a).width)) / 100;
+      n.textContent = name; n.style.setProperty('--fs', Math.min(13.4, 47 / w).toFixed(2)); n.style.setProperty('--fsm', Math.min(14.5, 77 / w).toFixed(2));
+      this.el.querySelector('[data-ptext="' + i + '"]').textContent = X.text(p);
+      const im = this.el.querySelector('[data-pp="' + i + '"]'); im.alt = name; im.setAttribute('data-tip', name);
+    });
+  }
+  /* ---------- yutuqlar ko‘rinishi ---------- */
   render() {
-    const { snd, done } = this.state, el = this.el, items = this.items(), rows = items.filter((p) => p.qty);
-    const kg = rows.reduce((a, r) => a + r.qty, 0);
-    const all = (s) => el.querySelectorAll(s), show = (name, on) => all('[data-if=' + name + ']').forEach((n) => { n.hidden = !on; });
-    items.forEach((p) => { el.querySelector('[data-has="' + p.i + '"]').hidden = !p.qty; el.querySelector('[data-qty="' + p.i + '"]').textContent = p.qty; });
-    show('empty', !kg); show('filled', kg > 0); show('open', !done); show('done', done);
-    el.querySelector('[data-kg]').textContent = kg ? ' ' + kg + ' kg' : '';
-    el.querySelector('[data-total]').textContent = this.fmt(rows.reduce((a, r) => a + r.price * r.qty, 0)) + ' so‘m';
-    const s = el.querySelector('[data-act=toggleSound]'); s.textContent = snd ? 'Ovoz yoniq' : 'Ovozni yoqish'; s.setAttribute('aria-pressed', String(snd));
+    const { snd, won } = this.state, el = this.el, rows = X.pears.filter((p) => won[p.id]), sum = rows.reduce((a, p) => a + won[p.id], 0);
+    const show = (name, on) => el.querySelectorAll('[data-if=' + name + ']').forEach((n) => { n.hidden = !on; });
+    this.data.forEach((p, i) => { el.querySelector('[data-has="' + i + '"]').hidden = !won[p.id]; el.querySelector('[data-qty="' + i + '"]').textContent = won[p.id] || 0; });
+    show('empty', !sum); show('filled', sum > 0);
+    el.querySelector('[data-kg]').textContent = sum ? ' ' + sum : '';
+    el.querySelector('[data-count]').textContent = X.t('pCount', { a: rows.length, b: X.pears.length });
+    this.q('tries').textContent = this.game ? this.game.tries : 0; this.q('wins').textContent = sum;
+    const s = el.querySelector('[data-act=toggleSound]'); s.setAttribute('aria-label', X.t(snd ? 'soundOn' : 'soundOff')); s.setAttribute('data-tip', X.t(snd ? 'soundOn' : 'soundOff')); s.setAttribute('aria-pressed', String(snd));
+    this.q('say').textContent = this.said ? X.t(this.said[0]) + (this.said[1] ? ': ' + X.name(this.said[1]) : '') : X.t('sIdle');
+    if (this.prize) this.prizeText();
     this.sync(el.querySelector('[data-rows]'), 'data-row', rows.map((r) => r.id), (id) => this.makeRow(id));
-    rows.forEach((r) => { const n = el.querySelector('[data-row="' + r.id + '"]'); n.querySelector('[data-rqty]').textContent = r.qty + ' kg'; n.querySelector('[data-rsum]').textContent = this.fmt(r.price * r.qty) + ' so‘m'; });
-    const pile = [];
-    rows.forEach((r) => { for (let k = 0; k < r.qty; k++) pile.push(r.id + '-' + k); });
+    rows.forEach((r) => { const n = el.querySelector('[data-row="' + r.id + '"]'); n.querySelector('[data-rname]').textContent = X.name(r); n.querySelector('[data-rqty]').textContent = '× ' + won[r.id]; const b = n.querySelector('[data-wall]'); b.textContent = X.t('pWall'); b.setAttribute('aria-label', X.t('pWall') + ': ' + X.name(r)); });
+    const pile = []; rows.forEach((r) => { for (let k = 0; k < Math.min(3, won[r.id]) && pile.length < 24; k++) pile.push(r.id + '-' + k); });
     this.sync(this.q('pile'), 'data-b', pile, (id) => this.makePear(id));
   }
   /* mavjud elementlarni saqlab, ro‘yxatni yangilaydi */
@@ -58,78 +73,134 @@ class NokShop {
     });
   }
   makeRow(id) {
-    const i = this.data.findIndex((p) => p.id === id), p = this.data[i];
     const n = document.getElementById('row-tpl').content.firstElementChild.cloneNode(true);
-    n.setAttribute('data-row', id);
-    n.querySelector('[data-rname]').textContent = p.name;
-    const sub = n.querySelector('[data-sub]'), add = n.querySelector('[data-add]');
-    sub.setAttribute('data-sub', i); sub.setAttribute('aria-label', p.name + ' nokidan 1 kg olib tashlash');
-    add.setAttribute('data-add', i); add.setAttribute('aria-label', p.name + ' nokidan 1 kg savatga, ' + this.fmt(p.price) + ' so‘m');
+    n.setAttribute('data-row', id); n.querySelector('img').src = this.pear(id).src; n.querySelector('[data-wall]').setAttribute('data-wall', id);
     return n;
   }
   makePear(id) {
-    const p = this.data.find((d) => id.startsWith(d.id)), n = document.createElement('img');
-    n.className = 'cart-pic-2'; n.setAttribute('data-b', id); n.src = p.src; n.alt = '';
-    n.style.height = Math.round(p.ph * this.pk()) + 'px'; n.style.transform = 'translateY(-400px)';
+    const n = document.createElement('img');
+    n.className = 'cart-pic-2'; n.setAttribute('data-b', id); n.setAttribute('data-hit', 'pile'); n.src = this.pear(id.split('-')[0]).src; n.alt = ''; n.style.transform = 'translateY(-600px)';
     return n;
   }
   bind() {
     const el = this.el;
     el.addEventListener('pointerdown', (e) => this.down(e));
     el.addEventListener('click', (e) => {
-        const t = e.target.closest('[data-act],[data-add],[data-sub]'); if (!t) return;
-        if (t.hasAttribute('data-add')) return this.change(this.data[t.getAttribute('data-add')].id, 1);
-        if (t.hasAttribute('data-sub')) return this.change(this.data[t.getAttribute('data-sub')].id, -1);
+        const t = e.target.closest('[data-act],[data-aim],[data-wall],[data-lang],[data-mv]'); if (!t) return;
+        if (t.hasAttribute('data-aim')) { const g = this.arcade(); this.closeWin(); this.toGame(); g.want(this.data[t.getAttribute('data-aim')].id); return; }
+        if (t.hasAttribute('data-wall')) return this.wallp.open(t.getAttribute('data-wall'));
+        if (t.hasAttribute('data-lang')) return this.setLang(t.getAttribute('data-lang'));
+        if (t.hasAttribute('data-mv')) { if (!e.detail) { const g = this.arcade(); g.key = Number(t.getAttribute('data-mv')); g.nudge(.1); g.key = 0; } return; }
         const act = t.getAttribute('data-act');
-        if (act === 'goTop') this.go(0); else if (act === 'goShop') this.showPanel(0, true); else if (act === 'goCart') this.go(this.q('cart').offsetTop); else if (act === 'toggleSound') this.sound(!this.state.snd);
+        if (act === 'goTop') this.go(0); else if (act === 'goShop') this.showPanel(0, true); else if (act === 'goGame') this.toGame(); else if (act === 'goCart') this.go(this.off.cart); else if (act === 'toggleSound') this.sound(!this.state.snd);
+        else if (act === 'drop') this.arcade().drop(); else if (act === 'again') this.closeWin(); else if (act === 'wall') this.wallp.open(this.lastWon); else if (act === 'wallWon') { const p = this.prize; this.closeWin(); this.wallp.open(p && p.id); }
+        else if (act === 'reset') { X.store.set('nok-last', ''); this.lastWon = null; X.store.set('nok-won', '{}'); this.setState({ won: {} }); this.setEnd(X.pears[0]); }
     });
+    el.querySelectorAll('[data-mv]').forEach((b) => { const up = () => { if (this.game) this.game.key = 0; }; b.addEventListener('pointerdown', () => { this.arcade().key = Number(b.getAttribute('data-mv')); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => b.addEventListener(n, up)); });
     el.addEventListener('focusin', (e) => { const t = e.target.closest('[data-focus]'); if (t) this.showPanel(Number(t.getAttribute('data-focus'))); });
-    el.querySelector('[data-order]').addEventListener('submit', (e) => { e.preventDefault(); e.target.reset(); this.setState({ done: true }); this.bell([392, 494, 587, 784], .12); });
+    addEventListener('keydown', (e) => {
+      if (!this.inGame || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && this.prize) return this.closeWin(); if (this.prize) return;
+      const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { this.arcade().key = d; e.preventDefault(); }
+      else if (e.key === ' ' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); if (!e.repeat) this.arcade().drop(); }
+    });
+    addEventListener('keyup', (e) => { if (this.game && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) this.game.key = 0; });
+    addEventListener('blur', () => { if (this.game) this.game.key = 0; });
+    this.wallp = new window.NokWall(document.querySelector('[data-dlg=wall]'), { won: () => this.state.won, tick: () => this.tick(900, .08), no: () => this.knock(.6), done: () => this.bell([659, 784, 1047], .08) });
   }
-  mount() { this.render(); this.bind(); this.didMount(); }
+  mount() { this.bind(); this.setLang(X.lang); this.didMount(); }
+  /* ---------- avtomat ---------- */
+  arcade() {
+    if (this.game) return this.game;
+    this.game = new window.NokGame(this.q('gcv'), {
+      pears: X.pears, t: (k) => X.t(k), font: (z) => this.font(z), calm: () => this.mq.matches,
+      say: (k, p) => { this.said = [k, p === true ? null : p]; this.q('say').textContent = X.t(k); this.q('tries').textContent = this.game ? this.game.tries : 0; },
+      win: (p) => this.win(p),
+      sfx: { tick: (f, g) => this.tick(f, g), knock: (v) => this.knock(v), whoosh: () => this.puff({ f: 900, to: 300, g: .3, d: .5, a: .08, q: .8 }), slip: () => { this.tone(420, { to: 170, g: .16, d: .35, type: 'triangle' }); this.puff({ f: 500, g: .2, d: .12 }); } }
+    });
+    const b = this.q('gbox'); if (b.clientWidth) this.fitGame(b);
+    return this.game;
+  }
+  fitGame(b) { this.game.size(b.clientWidth, b.clientHeight); b.classList.toggle('g-one', this.game.small); }
+  toGame() { this.arcade(); this.go(this.off.game + (this.off.gameH - this.vh) * .5); }
+  win(p) {
+    const won = { ...this.state.won }; won[p.id] = Math.min(99, (won[p.id] || 0) + 1); this.prize = p; this.game.hold = true; this.said = ['sWin', p]; this.lastWon = p.id;
+    X.store.set('nok-won', JSON.stringify(won)); X.store.set('nok-last', p.id);
+    this.q('prize').src = p.src; this.q('win').style.setProperty('--glow', 'rgb(' + p.bg.join() + ')'); this.q('win').hidden = false; this.setState({ won }); this.setEnd(p);
+    this.bell(p.id === 'olt' ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047], .08);
+    if (this.inGame) this.q('win').querySelector('button').focus({ preventScroll: true });
+  }
+  prizeText() { const g = this.prize.id === 'olt'; this.q('wtitle').textContent = X.t(g ? 'mGold' : 'mWin'); this.q('wname').textContent = X.name(this.prize); this.q('wname').hidden = g; this.q('wtext').textContent = X.t(g ? 'mGoldText' : 'mText'); }
+  closeWin() { if (!this.prize) return; this.prize = null; this.q('win').hidden = true; this.game.hold = false; this.said = null; this.q('say').textContent = X.t('sIdle'); }
+  /* yakuniy sahnadagi nok: oxirgi yutuq */
+  setEnd(p) {
+    const f = this.eg = window.NokWall.fit(p), im = this.q('epic'); if (im.getAttribute('src') !== p.src) im.src = p.src;
+    im.style.left = ((f.x - f.w / 2 + .337) / .697 * 100) + '%'; im.style.top = ((f.y - f.s / 2 + .5) * 100) + '%'; im.style.width = (f.w / .697 * 100) + '%'; im.style.height = f.s * 100 + '%'; this.dirty = true;
+  }
   /* ---------- hayot sikli ---------- */
   didMount() {
-    this.cur = -1; this.vel = 0; this.mx = -99; this.my = -99; this.tx = 0; this.ty = 0; this.box = null;
+    this.cur = -1; this.vel = 0; this.mx = -99; this.my = -99; this.tx = 0; this.ty = 0; this.box = null; this.press = 0;
     this.mq = matchMedia('(prefers-reduced-motion: reduce)');
-    this.scr = this.q('scr');
+    this.scr = this.q('scr'); const all = (s) => [...this.el.querySelectorAll(s)];
+    this.E = { cap: all('[data-cap]'), pp: all('[data-pp]'), pt: all('[data-pt]'), gear: all('[data-gear]'), fly: all('[data-fly]'), w: all('[data-w]'), ride: [...this.q('ride').children], fb: all('[data-fb]') };
+    /* ?wallpaper yoki ?wallpaper=nok: faqat yakuniy sahna, jonli fon uchun */
+    const wp = /[?&]wallpaper(?:=(\w+))?(?:&|$)/.exec(location.search); this.wall = !!wp; if (wp) document.documentElement.classList.add('wall');
+    this.setEnd(this.pear(wp && wp[1]) || !wp && this.pear(this.lastWon) || X.pears[0]);
     this.onMove = (e) => {
       const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1;
       this.k = k; this.moved = performance.now(); this.mx = (e.clientX - r.left) / k; this.my = (e.clientY - r.top) / k;
-      if (e.pointerType === 'mouse' && this.props.crosshair !== false) { if (!this.fine) { this.fine = true; this.el.classList.add('fine'); this.q('cross').style.opacity = 1; this.px = this.mx; this.py = this.my; } }
+      if (e.pointerType === 'mouse' && this.props.crosshair !== false && !this.wall) { if (!this.fine) { this.fine = true; this.el.classList.add('fine'); this.q('cross').style.opacity = 1; } }
       const t = e.target.closest && e.target.closest('button,input,[data-hit]');
       if (t !== this.hot) { this.hot = t; if (t) this.tick(1500, .05); }
+      if (this.game && t && t.getAttribute('data-hit') === 'game') { const g = t.getBoundingClientRect(); this.game.point((e.clientX - g.left) / k, (e.clientY - g.top) / k); }
     };
     this.onLeave = () => { this.onUp && this.onUp(); this.fine = false; this.hot = null; this.el.classList.remove('fine'); this.q('cross').style.opacity = 0; };
     this.el.addEventListener('pointermove', this.onMove);
     this.el.addEventListener('pointerleave', this.onLeave);
     this.ro = new ResizeObserver(() => { this.dirty = true; }); this.ro.observe(this.el);
+    /* bo‘lim balandligi o‘zgarsa, faqat joylashuv qayta o‘lchanadi */
+    this.ro2 = new ResizeObserver(() => { this.meas = true; }); ['cart', 'game', 'gbox', 'pile'].forEach((n) => this.ro2.observe(this.q(n)));
     this.dirty = true;
     const Sp = window.NokSpring;
     if (Sp) this.sp = { x: new Sp(58, 3.6), y: new Sp(58, 3.6), r: new Sp(44, 2.6), leaf: new Sp(80, 3.2), sq: new Sp(300, 10), bk: new Sp(190, 7), lx: new Sp(48, 5), ly: new Sp(48, 5), rx: new Sp(48, 5), ry: new Sp(48, 5) };
-    if (window.NokGL) { this.fx = new window.NokGL(this.q('gl')); this.fx.load('sky', 'assets/img/sky.webp'); this.fx.load('skym', 'assets/img/sky-mask.webp'); this.ectx = this.q('egl').getContext('2d'); this.sctx = this.q('sgl').getContext('2d'); this.cctx = this.q('cgl').getContext('2d'); }
+    if (Sp) this.cl = all('img[src*="cloud-"]').map((n) => ({ n, low: !!n.closest('.x-bank,.x-ebank'), x: new Sp(16, 5.5), y: new Sp(16, 5.5), on: false }));
+    if (window.NokGL) { this.fx = new window.NokGL(this.q('gl')); this.fx.load('sky', 'assets/img/sky-clean.webp'); this.fx.load('skyw', 'assets/img/sky-wings.webp', true); this.fx.load('skym', 'assets/img/sky-mask.webp'); this.C2 = {}; ['egl', 'sgl', 'cgl', 'agl'].forEach((n) => { this.C2[n] = this.q(n).getContext('2d'); }); }
     if (window.NokAir) this.air = new window.NokAir(this.q('air'));
     if (Sp) { this.wob = this.data.map(() => new Sp(40, 2.4)); this.wrd = [0, 1, 2].map(() => ({ x: new Sp(70, 6), y: new Sp(70, 6) })); this.sx2 = new Sp(30, 5); this.sy2 = new Sp(30, 5); }
-    this.onUp = () => { if (this.drag) { this.drag = null; this.el.style.touchAction = ''; this.whoosh(); } };
+    this.onUp = () => { this.hold = false; if (this.pileW) this.pileW.pin = null; if (this.drag) { this.drag = null; this.whoosh(); } };
     this.el.addEventListener('pointerup', this.onUp); this.el.addEventListener('pointercancel', this.onUp);
+    this.didUpdate();
+    /* keyingi sahnalar bo‘sh vaqtda tayyorlanadi, skroll paytida qotmaydi */
+    const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 300), jobs = [() => this.scene2(1), () => this.scene2(2), () => this.scene2(3), () => this.scene2(4)]; if (!this.wall) { jobs.push(() => this.arcade()); for (let i = 0; i < 9; i++) jobs.push(() => { if (!this.game.seen) this.game.settle(70); }); jobs.push(() => this.game.warm()); }
+    const next = () => { const j = jobs.shift(); if (j) { j(); setTimeout(() => idle(next), jobs.length > 9 ? 260 : 60); } }; setTimeout(() => idle(next), 1900);
     let last = performance.now();
-    const loop = (t) => { this.raf = requestAnimationFrame(loop); const dt = Math.min(50, t - last); last = t; if (window.anime && this.el) this.frame(dt, t); };
+    const loop = (t) => { this.raf = requestAnimationFrame(loop); const dt = Math.max(1, Math.min(50, t - last)); last = t; if (window.anime && this.el) this.frame(dt, t); };
     this.raf = requestAnimationFrame(loop);
   }
+  scene2(n) { if (!this.fx) return; const a = [['nwd', 'newton'], ['nwu', 'newton-up'], ['fac', 'factory'], ['stall', 'stall']][n - 1]; this.fx.load(a[0], 'assets/img/' + a[1] + '.webp'); }
+  /* yutilgan noklar uyumi */
   didUpdate() {
     if (this.master) this.master.gain.value = this.vol();
-    if (this.props.crosshair === false && this.fine) this.onLeave();
-    const live = {};
-    this.el.querySelectorAll('[data-b]').forEach((n) => {
-        const id = n.getAttribute('data-b'), p = this.data.find((d) => id.startsWith(d.id));
-        const W = this.q('pile').offsetWidth, b = this.bodies[id] || { x: W * (.25 + Math.random() * .5), y: -80 - Math.random() * 260, vx: (Math.random() - .5) * 3, vy: 0, a: Math.random() * 60 - 30, r: p.r * this.pk(), h: p.ph * this.pk() };
-        b.n = n; live[id] = b;
+    if (!this.E) return;
+    const P = this.q('pile'), W = P.offsetWidth, H = P.offsetHeight - 14, w = this.pileW || (this.pileW = new window.NokWorld({ x0: 0, x1: W, fl: H, g: 2300, hit: (v) => { if (performance.now() - (this.kt || 0) > 60) { this.kt = performance.now(); this.knock(v * .7); } } })), have = {};
+    w.o.x1 = W; w.o.fl = H; const kids = [...P.querySelectorAll('[data-b]')], ids = kids.map((n) => n.getAttribute('data-b'));
+    w.B.slice().forEach((b) => { if (!ids.includes(b.id) || b.pk !== this.pk()) w.drop(b); else have[b.id] = b; });
+    kids.forEach((n, i) => {
+      const id = ids[i], p = this.pear(id.split('-')[0]); let b = have[id];
+      if (!b) { const h = p.gh * this.pk(); b = window.NokWorld.body(p, h, W * (.22 + Math.random() * .56), -h * .7 - i * 90, Math.random() * 2 - 1); b.id = id; b.pk = this.pk(); w.add(b); }
+      b.n = n; const iw = b.h * p.w / p.h; n.style.height = b.h + 'px'; n.style.width = iw + 'px'; b.cx = iw / 2 + b.ox; b.cy = b.h / 2 + b.oy; n.style.transformOrigin = b.cx + 'px ' + b.cy + 'px';
     });
-    this.bodies = live; this.awake = 400;
+    w.wake(); this.meas = true;
+  }
+  measure() {
+    this.meas = false; const q = (n) => this.q(n); this.off = { shop: q('shop').offsetTop, shopH: q('shop').offsetHeight, game: q('game').offsetTop, gameH: q('game').offsetHeight, cart: q('cart').offsetTop, cartH: q('cart').offsetHeight, end: q('end').offsetTop };
+    const b = q('gbox'); if (this.game && b.clientWidth && (this.game.cw !== b.clientWidth || this.game.ch !== b.clientHeight)) this.fitGame(b);
+    const P = q('pile'); if (this.pileW && (this.pileW.o.x1 !== P.offsetWidth || this.pileW.o.fl !== P.offsetHeight - 14)) this.didUpdate();
   }
   /* ---------- skroll sahnasi (anime.js timeline) ---------- */
   build() {
     const { createTimeline, animate, stagger } = window.anime, q = (n) => this.q(n);
-    const vw = this.vw = this.el.offsetWidth, vh = this.vh = this.el.offsetHeight, small = this.small = vw <= 760;
+    const vw = this.vw = this.el.offsetWidth, vh = this.vh = this.el.offsetHeight, small = this.small = vw <= 760; this.measure();
     const ph = this.ph = Math.min(vh * .62, vw * 1.18), k = Math.max(.5, Math.min(1, vw / (1.5 * ph)));
     if (this.tl) this.tl.revert(); if (this.tl2) this.tl2.revert();
     const make = (len) => { const tl = createTimeline({ autoplay: false, defaults: { ease: 'linear' } }); tl.add({ z: 0 }, { z: 1, duration: len * 1000 }, 0); return tl; };
@@ -186,21 +257,22 @@ class NokShop {
     const t2 = this.tl2 = make(1);
     K(t2, q('ebg'), 'translateY', [[0, 4 * H], [1, -4 * H]]);
     K(t2, q('erig'), 'scale', [[0, k * .7], [1, k, 'out(2)']]);
-    K(t2, q('ehl'), 'translateX', [[0, -out], [.15, -out], [1, .098 * ph, 'out(3)']]);
-    K(t2, q('ehr'), 'translateX', [[0, out], [.15, out], [1, -.088 * ph, 'out(3)']]);
+    K(t2, q('ehl'), 'translateX', [[0, -out], [.15, -out], [1, (.098 + this.eg.L) * ph, 'out(3)']]);
+    K(t2, q('ehr'), 'translateX', [[0, out], [.15, out], [1, (-.088 + this.eg.R) * ph, 'out(3)']]);
     K(t2, q('epear'), 'translateY', [[0, -90 * H], [.6, 0, 'out(2)'], [1, 0]]);
     K(t2, q('ebank'), 'translateY', [[0, 24 * H], [.8, 0, 'out(3)'], [1, 0]]);
     if (!this.intro && !this.mq.matches && this.scr.scrollTop < 10) { animate(q('tilt'), { translateY: [-vh * .9, 0], rotate: [-24, 0], duration: 1700, ease: 'outBounce' }); }
-    this.intro = true; this.dirty = false; this.cur = -1;
+    this.intro = true; this.dirty = false; this.cur = -1; this.drawn = null;
   }
   frame(dt, now) {
     const hit0 = (a, b) => (t) => Math.abs(b - a) < .8 && ((a < t && b >= t) || (a > t && b <= t));
-    if (this.dirty) this.build();
+    if (this.dirty) this.build(); else if (this.meas) this.measure();
+    if (this.wall) { const m = this.scr.scrollHeight - this.vh; if (Math.abs(this.scr.scrollTop - m) > 1) { this.scr.scrollTop = m; this.cur = -1; } }
     const s = this.scr, y = s.scrollTop, calm = this.mq.matches, vh = this.vh, vw = this.vw;
     if (this.cur < 0) this.cur = y;
-    const prev = this.cur; this.cur += (y - this.cur) * (calm ? 1 : 1 - Math.pow(.0009, dt / 1000)); if (Math.abs(y - this.cur) < .3) this.cur = y;
+    const prev = this.cur; this.cur += (y - this.cur) * (calm ? 1 : 1 - Math.pow(.000008, dt / 1000)); if (Math.abs(y - this.cur) < .3) this.cur = y;
     const moved = Math.abs(this.cur - prev) > .01 || this.drawn !== this.cur; this.vel += ((this.cur - prev) / dt - this.vel) * .12;
-    const U = this.U, TT = this.TT, sky = TT * U, shop = this.q('shop'), cart = this.q('cart'), end = this.q('end'), c = this.cur;
+    const U = this.U, TT = this.TT, sky = TT * U, off = this.off, c = this.cur;
     if (moved) {
       this.drawn = c;
       const p = Math.max(0, Math.min(TT, c / U)), was = this.p == null ? p : this.p; this.p = p;
@@ -211,7 +283,7 @@ class NokShop {
       for (let i = 0; i < 6; i++) if (hit(10 + i * .09)) this.pluck([262, 294, 330, 392, 440, 523][i]);
       if (hit(11.98)) this.knock(1); if (hit(4.6)) this.whoosh();
       /* navlar */
-      const n = this.data.length, st = shop.offsetTop, span = shop.offsetHeight - vh, sp = Math.max(0, Math.min(1, (c - st) / span)) * (n - 1);
+      const n = this.data.length, st = off.shop, span = off.shopH - vh, sp = Math.max(0, Math.min(1, (c - st) / span)) * (n - 1);
       const fl = Math.min(n - 2, Math.floor(sp)), fr = sp - fl, e = fr < .22 ? 0 : fr > .78 ? 1 : (fr - .22) / .56, x = fl + e * e * (3 - 2 * e);
       if (c > st - vh * 1.2 && c < st + span + vh * 1.2) {
         this.q('track').style.transform = 'translateX(' + (-x * vw) + 'px)';
@@ -219,78 +291,88 @@ class NokShop {
         this.shopCol = a.map((v, i) => v + (b[i] - v) * m); this.shopX = x;
         this.q('shopbg').style.background = 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * m)).join() + ')';
         const enter = Math.max(0, Math.min(1, (st - c) / vh));
-        this.el.querySelectorAll('[data-pp]').forEach((im, i) => { const d = i - x + (i === 0 ? enter : 0); im.style.transform = 'translateY(' + (-d * vh * 1.05) + 'px) rotate(' + (d * -58) + 'deg)'; im.style.visibility = Math.abs(d) > 1.1 ? 'hidden' : 'visible'; });
-        this.el.querySelectorAll('[data-pt]').forEach((im, i) => { im.style.transform = 'translateX(' + ((i - x) * vw * .28) + 'px)'; });
+        this.E.pp.forEach((im, i) => { const d = i - x + (i === 0 ? enter : 0); im.style.transform = 'translateY(' + (-d * vh * 1.05) + 'px) rotate(' + (d * -58) + 'deg)'; im.style.visibility = Math.abs(d) > 1.1 ? 'hidden' : 'visible'; });
+        this.E.pt.forEach((im, i) => { im.style.transform = 'translateX(' + ((i - x) * vw * .28) + 'px)'; });
         const near = Math.round(x); if (this.near != null && near !== this.near && c > st) this.pluck([330, 392, 440, 523, 587][near]); this.near = near;
       }
       if (this.q('shopbg').scrollLeft) this.q('shopbg').scrollLeft = 0;
-      const ep = Math.max(0, Math.min(1, (c - end.offsetTop + vh * .35) / (vh * 1.3)));
+      const ep = Math.max(0, Math.min(1, (c - off.end + vh * .35) / (vh * 1.3)));
       if (ep > 0 || this.ep > 0) this.tl2.seek(ep * 1000);
       if (this.ep < .93 && ep >= .93) this.bell([392, 523, 659, 1047], .07); this.ep = ep;
       /* balandlik */
-      const fall = Math.min(1, c / (U * 6.6)), max = s.scrollHeight - vh, e0 = end.offsetTop - vh * .5, up = Math.max(0, (c - e0) / Math.max(1, max - e0)), alt = Math.round((up > 0 ? up : 1 - fall) * 900) * 10;
-      if (alt !== this.alt) { const mk = this.q('mark'); mk.textContent = alt ? this.fmt(alt) + ' m' : 'yer'; mk.style.top = (100 - alt / 90) + '%'; if (Math.floor(alt / 200) !== Math.floor((this.alt || 0) / 200)) this.tick(900 + alt / 6, .035); this.alt = alt; }
+      const fall = Math.min(1, c / (U * 6.6)), max = s.scrollHeight - vh, e0 = off.end - vh * .5, up = Math.max(0, (c - e0) / Math.max(1, max - e0)), alt = Math.round((up > 0 ? up : 1 - fall) * 900) * 10;
+      if (alt !== this.alt) { const mk = this.q('mark'); mk.textContent = alt ? this.fmt(alt) + '\u00a0' + X.t('m') : X.t('ground'); mk.style.top = (100 - alt / 90) + '%'; if (Math.floor(alt / 200) !== Math.floor((this.alt || 0) / 200)) this.tick(900 + alt / 6, .035); this.alt = alt; }
     }
-    if (this.windG) { const v = Math.min(1, Math.abs(this.vel) / 5), air = c < cart.offsetTop - vh * .4 ? 1 : .35; this.windG.gain.setTargetAtTime(v * .34 * air, this.ac.currentTime, .09); this.windF.frequency.setTargetAtTime(260 + v * 1500, this.ac.currentTime, .12); }
+    if (this.windG) { const v = Math.min(1, Math.abs(this.vel) / 5), air = c < off.game - vh * .4 ? 1 : .35; this.windG.gain.setTargetAtTime(v * .34 * air, this.ac.currentTime, .09); this.windF.frequency.setTargetAtTime(260 + v * 1500, this.ac.currentTime, .12); }
     /* sichqoncha: nok egilishi va nishon */
     if (!calm && this.mx > -50) {
       this.tx += ((this.mx / vw - .5) - this.tx) * .07; this.ty += ((this.my / vh - .5) - this.ty) * .07;
       const r = this.q('rig'); r.style.marginLeft = (this.tx * -14) + 'px'; r.style.marginTop = (this.ty * -18) + 'px';
       this.q('bg').style.marginLeft = '0px'; this.q('erig').style.marginLeft = (this.tx * -26) + 'px';
     }
-    const seen = this.mx > -50, busy = this.moved && now - this.moved < 2600;
+    const busy = this.hold || this.moved && now - this.moved < 2600;
+    this.press = this.hold ? 1 : Math.max(0, this.press - dt / 360); if (this.fx) this.fx.press = this.press;
+    const ig = c > off.game - vh * .6 && c < off.game + off.gameH - vh * .4; if (ig !== this.inGame) { this.inGame = ig; this.el.classList.toggle('ingame', ig); }
+    if (c > off.shop && c > off.game - vh * 1.6 && c < off.cart + vh * .1 && !this.wall) { const g = this.arcade(); g.seen = this.inGame; if (!this.inGame) g.key = 0; if (c > off.game - vh && c < off.game + off.gameH) g.frame(Math.min(.05, dt / 1000)); }
     if (this.fx && this.fx.ok && !calm) { const s1 = now / 1000, gx = busy ? this.mx / vw : .5 + .34 * Math.sin(s1 * .47) * Math.cos(s1 * .19), gy = busy ? this.my / vh : .46 + .28 * Math.sin(s1 * .61 + 1); this.fx.stir(gx, gy, vw / vh, dt / 1000); this.fx.pace(dt); }
     this.live(dt, now, calm); if (!calm && this.fc !== undefined) this.flap(now);
     if (!calm) this.react(dt, now, busy);
     if (this.fine) this.cross(dt, calm);
-    if (this.awake > 0 && c > cart.offsetTop - vh * .75 && c < cart.offsetTop + cart.offsetHeight) this.physics(calm);
+    if (c > off.cart - vh * .75 && c < off.cart + off.cartH) this.physics(dt, calm);
   }
   /* sahna qatlamlari sichqonchaga va vaqtga javob beradi */
   react(dt, now, busy) {
-    const c = this.cur, vw = this.vw, vh = this.vh, t = now / 1000, h = Math.min(.033, dt / 1000), st = this.st || {}, p = this.p || 0, shop = this.q('shop').offsetTop, cart = this.q('cart').offsetTop, end = this.q('end').offsetTop, f = (n) => n.toFixed(2);
-    const scene = c > end - vh * .6 ? 'sky' : c > cart - vh * .5 ? 'shop' : c > shop - vh * .5 ? 'shop' : st.m3 > .5 ? 'stall' : st.m2 > .5 ? 'factory' : st.m1 > .5 ? 'meadow' : 'sky';
+    const c = this.cur, vw = this.vw, vh = this.vh, t = now / 1000, h = Math.min(.033, dt / 1000), st = this.st || {}, p = this.p || 0, shop = this.off.shop, game = this.off.game, cart = this.off.cart, end = this.off.end, f = (n) => n.toFixed(2);
+    const scene = this.scene = c > end - vh * .6 ? 'sky' : c > cart - vh * .5 ? 'shop' : c > game - vh * .5 ? 'arcade' : c > shop - vh * .5 ? 'shop' : st.m3 > .5 ? 'stall' : st.m2 > .5 ? 'factory' : st.m1 > .5 ? 'meadow' : 'sky';
     if (this.air) this.air.step(h, { scene, x: this.mx, y: this.my, w: vw, h: vh, on: !!busy, v: this.vel });
     const mvx = this.pmx == null || !busy ? 0 : this.mx - this.pmx, mvy = this.pmy == null || !busy ? 0 : this.my - this.pmy; this.pmx = this.mx; this.pmy = this.my;
     /* sahifa surilganda kursor ostidagi narsa yangilanadi */
     if (this.fine && Math.abs(c - (this.hc || 0)) > 24 && now - (this.ht || 0) > 140) { this.hc = c; this.ht = now; const a = this.el.getBoundingClientRect(), k = this.k || 1, o = this.el.getRootNode().elementFromPoint(this.mx * k + a.left, this.my * k + a.top), n = o && o.closest ? o.closest('button,input,[data-hit]') : null; if (n !== this.hot) this.hot = n; }
     if (!this.wob) return; const X = this.sx2, Y = this.sy2; X.to = this.tx * 2; Y.to = this.ty * 2; X.step(h); Y.step(h);
     /* sarlavha so'zlari kursordan qochadi */
-    if (p < 1.3 && c < shop) this.wrd.forEach((w, i) => { const n = this.el.querySelector('[data-w="' + i + '"]'), r = n.getBoundingClientRect(), a = this.el.getBoundingClientRect(), k = this.k || 1, dx = (r.left + r.width / 2 - a.left) / k - this.mx, dy = (r.top + r.height / 2 - a.top) / k - this.my, d = Math.hypot(dx, dy * 1.8) || 1, R = r.width / k * .5 + 120, g = busy && d < R ? 1 - d / R : 0; w.x.to = dx / d * g * 46; w.y.to = dy / d * g * 60 + Math.sin(t * 1.3 + i) * 3; w.x.step(h); w.y.step(h); n.style.translate = f(w.x.x) + 'px ' + f(w.y.x) + 'px'; n.style.rotate = f(w.x.x * .10) + 'deg'; });
+    if (p < 1.3 && c < shop) { const a = this.el.getBoundingClientRect(), k = this.k || 1, rs = this.E.w.map((n) => n.getBoundingClientRect()); this.wrd.forEach((w, i) => { const r = rs[i], dx = (r.left + r.width / 2 - a.left) / k - this.mx, dy = (r.top + r.height / 2 - a.top) / k - this.my, d = Math.hypot(dx, dy * 1.8) || 1, R = r.width / k * .5 + 120, g = busy && d < R ? 1 - d / R : 0; w.x.to = dx / d * g * 46; w.y.to = dy / d * g * 60 + Math.sin(t * 1.3 + i) * 3; w.x.step(h); w.y.step(h); const n = this.E.w[i]; n.style.translate = f(w.x.x) + 'px ' + f(w.y.x) + 'px'; n.style.rotate = f(w.x.x * .10) + 'deg'; }); }
+    this.scatter(h, mvx, mvy);
     if (c < shop) {
-      this.el.querySelectorAll('[data-cap]').forEach((n, i) => { n.style.translate = f(X.x * -16) + 'px ' + f(Y.x * -12 + Math.sin(t * .9 + i) * 5) + 'px'; });
+      this.E.cap.forEach((n, i) => { n.style.translate = f(X.x * -16) + 'px ' + f(Y.x * -12 + Math.sin(t * .9 + i) * 5) + 'px'; });
       if (p > 7.2 && p < 14.7) { const a = f(X.x * 9 + Math.sin(t * 1.1) * 3) + 'px ' + f(Y.x * 7 + Math.sin(t * 1.5) * 4) + 'px'; ['h1', 'h1k', 'h2', 'h2k'].forEach((n) => { this.q(n).style.translate = a; }); const c1 = (v) => Math.max(0, Math.min(1, v)), g = Math.max(c1((p - 7.72) / .12) * c1((8.88 - p) / .12), c1((p - 12.78) / .12) * c1((14.16 - p) / .12)); this.q('rig').style.translate = f((X.x * 9 + Math.sin(t * 1.1) * 3) * g) + 'px ' + f((Y.x * 7 + Math.sin(t * 1.5) * 4) * g) + 'px'; } else this.q('rig').style.translate = '0px 0px';
       if (p > 8 && p < 13.8) {
         const mv = this.lastB == null ? 0 : (this.beltB || 0) - this.lastB; this.lastB = this.beltB || 0; this.ridV = (this.ridV || 0) * .9 + mv * .1;
-        this.q('ride').querySelectorAll('img').forEach((n, i) => { n.style.transformOrigin = '50% 96%'; n.style.rotate = f(Math.sin(t * 2.1 + i * 1.7) * .9 - this.ridV * 1.6) + 'deg'; n.style.scale = '1 ' + f(1 + Math.sin(t * 2.6 + i) * .008 + Math.abs(this.ridV) * .004); });
-        this.el.querySelectorAll('[data-gear]').forEach((n, i) => { n.style.rotate = f(Math.sin(t * 1.7 + i * 2) * 5) + 'deg'; });
+        this.E.ride.forEach((n, i) => { n.style.transformOrigin = '50% 96%'; n.style.rotate = f(Math.sin(t * 2.1 + i * 1.7) * .9 - this.ridV * 1.6) + 'deg'; n.style.scale = '1 ' + f(1 + Math.sin(t * 2.6 + i) * .008 + Math.abs(this.ridV) * .004); });
+        this.E.gear.forEach((n, i) => { n.style.rotate = f(Math.sin(t * 1.7 + i * 2) * 5) + 'deg'; });
         const w = this.q('work'); w.style.translate = f(X.x * -13) + 'px ' + f(Math.sin(t * 1.4) * 4 + Y.x * -5) + 'px'; w.style.transformOrigin = '50% 100%'; w.style.scale = '1 ' + (1 + Math.sin(t * 1.4) * .006).toFixed(4);
       }
     }
     /* do'kondagi noklar: kursor tekkanda tebranadi */
-    if (c > shop - vh && c < cart) this.wob.forEach((w, i) => { const n = this.el.querySelector('[data-pp="' + i + '"]'); if (n.style.visibility === 'hidden') return; if (this.hot === n) { w.v = Math.max(-90, Math.min(90, w.v + mvx * 1.1)); } w.to = X.x * 5 + Math.sin(t * .9 + i) * 1.6; w.step(h); n.style.rotate = f(w.x) + 'deg'; n.style.scale = f(1 + Math.min(.05, Math.abs(w.v) * .0004)) + ' ' + f(1 - Math.min(.04, Math.abs(w.v) * .0003)); n.style.marginLeft = f(X.x * 26) + 'px'; n.style.marginTop = f(Y.x * 18 + Math.sin(t * 1.2 + i) * 7) + 'px'; });
+    if (c > shop - vh && c < game) this.wob.forEach((w, i) => { const n = this.E.pp[i]; if (n.style.visibility === 'hidden') return; if (this.hot === n) { w.v = Math.max(-90, Math.min(90, w.v + mvx * 1.1)); } w.to = X.x * 5 + Math.sin(t * .9 + i) * 1.6; w.step(h); n.style.rotate = f(w.x) + 'deg'; n.style.scale = f(1 + Math.min(.05, Math.abs(w.v) * .0004)) + ' ' + f(1 - Math.min(.04, Math.abs(w.v) * .0003)); n.style.marginLeft = f(X.x * 26) + 'px'; n.style.marginTop = f(Y.x * 18 + Math.sin(t * 1.2 + i) * 7) + 'px'; });
     /* magnit tugmalar */
     const b = this.hot && this.hot.tagName === 'BUTTON' ? this.hot : null; if (this.mag && this.mag !== b) { this.mag.style.translate = ''; this.mag = null; }
     if (b && busy) { this.mag = b; const r = b.getBoundingClientRect(), a = this.el.getBoundingClientRect(), k = this.k || 1, o = b.__o || (b.__o = [0, 0]), cx = (r.left + r.width / 2 - a.left) / k - o[0], cy = (r.top + r.height / 2 - a.top) / k - o[1]; o[0] += ((this.mx - cx) * .28 - o[0]) * .2; o[1] += ((this.my - cy) * .34 - o[1]) * .2; b.style.translate = f(o[0]) + 'px ' + f(o[1]) + 'px'; }
   }
   /* jonli fon va nok fizikasi */
   live(dt, now, calm) {
-    const c = this.cur, vh = this.vh, vw = this.vw, p = this.p || 0, fx = this.fx, end = this.q('end'), inEnd = this.ep > .02 && c > end.offsetTop - vh, inSky = c < this.q('shop').offsetTop, inCart = c > this.q('cart').offsetTop - vh && c < this.q('cart').offsetTop + vh, inShop = c > this.q('shop').offsetTop - vh * 1.3 && c < this.q('cart').offsetTop;
-    if (fx && fx.ok && (inSky || inEnd || inShop || inCart) && (!calm || this.drawn2 !== c)) {
-      this.drawn2 = c; fx.size(vw, vh);
+    const c = this.cur, vh = this.vh, vw = this.vw, p = this.p || 0, fx = this.fx, o = this.off, inEnd = this.ep > .02 && c > o.end - vh, inSky = c < o.shop, inCart = c > o.cart - vh && c < o.cart + vh, inGame = c > o.game - vh && c < o.game + o.gameH, inShop = c > o.shop - vh * 1.3 && c < o.game;
+    if (fx && fx.ok && (inSky || inEnd || inShop || inGame || inCart) && (!calm || this.drawn2 !== c || this.calmN < 40)) {
+      this.calmN = this.drawn2 === c ? (this.calmN || 0) + 1 : 0; this.drawn2 = c; fx.size(vw, vh);
       const v = vw / vh, t = calm ? 4 : now / 1000, ms = calm ? [0, 0] : [this.tx, this.ty], k = Math.min(1, p / 4);
-      const GL = window.NokGL, e = Math.min(1, Math.max(0, this.ep || 0)), g = this.st || {}, vel = Math.max(-1, Math.min(1, this.vel / 7)), bk = this.sp ? this.sp.bk.x : 0, lamp = this.fine ? 1 : .35;
-      if (inShop && this.shopCol && this.sctx && fx.ready('sky')) { fx.clear(); fx.draw({ tex: 'sky', cam: GL.cam(1.7778, v, .5 + (this.shopX - 2) * .05, .5, 1.25), kind: 4, col: this.shopCol, ms, t, lamp: lamp * Math.max(.3, 1.15 - (this.shopCol[0] + this.shopCol[1] + this.shopCol[2]) / 640) }); const q = this.q('sgl'); if (q.width !== fx.cv.width || q.height !== fx.cv.height) { q.width = fx.cv.width; q.height = fx.cv.height; } this.sctx.drawImage(fx.cv, 0, 0); }
-      if (inCart && this.cctx && fx.ready('sky')) { fx.clear(); fx.draw({ tex: 'sky', cam: GL.cam(1.7778, v, .56, .5, 1.25), kind: 4, col: [191, 211, 219], ms, t, lamp: lamp * .3 }); const q = this.q('cgl'); if (q.width !== fx.cv.width || q.height !== fx.cv.height) { q.width = fx.cv.width; q.height = fx.cv.height; } this.cctx.drawImage(fx.cv, 0, 0); }
-      if (inEnd) { if (fx.ready('sky')) { fx.clear(); fx.draw({ tex: 'sky', mask: 'skym', cam: GL.cam(1.7778, v, .5, .56 - .02 * e, 1.22 - .1 * e), kind: 0, vel, ms, t, lamp }); if (this.ectx) { const q = this.q('egl'); if (q.width !== fx.cv.width || q.height !== fx.cv.height) { q.width = fx.cv.width; q.height = fx.cv.height; } this.ectx.drawImage(fx.cv, 0, 0); } } }
-      else if (inSky && fx.ready('sky')) {
+      const GL = window.NokGL, e = Math.min(1, Math.max(0, this.ep || 0)), g = this.st || {}, vel = Math.max(-1, Math.min(1, this.vel / 7)), bk = this.sp ? this.sp.bk.x : 0, lamp = this.fine ? 1 : .35, wing = fx.ready('skyw') ? 1 : 0, sky = fx.ready('sky') && fx.ready('skym') && (wing || now > 9000);
+      const copy = (n) => { const q = this.q(n); if (q.width !== fx.cv.width || q.height !== fx.cv.height) { q.width = fx.cv.width; q.height = fx.cv.height; } else this.C2[n].clearRect(0, 0, q.width, q.height); this.C2[n].drawImage(fx.cv, 0, 0); };
+      const paint = (n, x, col, lm) => { fx.clear(); fx.draw({ tex: 'sky', cam: GL.cam(1.7778, v, x, .5, 1.25), kind: 4, col, ms, t, lamp: lm }); copy(n); };
+      if (fx.ready('sky')) {
+        if (inShop && this.shopCol) paint('sgl', .5 + (this.shopX - 2) * .05, this.shopCol, lamp * Math.max(.3, 1.15 - (this.shopCol[0] + this.shopCol[1] + this.shopCol[2]) / 640));
+        if (inGame) paint('agl', .5, [62 + 16 * Math.sin(t * .23), 26, 118 + 14 * Math.sin(t * .17 + 1)], lamp * .9);
+        if (inCart) paint('cgl', .56, [191, 211, 219], lamp * .3);
+      }
+      if (inEnd) { if (sky) { fx.clear(); fx.draw({ tex: 'sky', mask: 'skym', alt: 'skyw', glow: wing, cam: GL.cam(1.7778, v, .5, .56 - .02 * e, 1.22 - .1 * e), kind: 0, vel, ms, t, lamp }); copy('egl'); } }
+      else if (inSky) {
         fx.clear();
-        if (p > 2.2) { fx.load('nwd', 'assets/img/newton.webp'); fx.load('nwu', 'assets/img/newton-up.webp'); } if (p > 5) fx.load('fac', 'assets/img/factory.webp'); if (p > 8) fx.load('stall', 'assets/img/stall.webp');
-        if (g.m1 == null || g.m1 < 1 || !fx.ready('nwd')) fx.draw({ tex: 'sky', mask: 'skym', cam: GL.cam(1.7778, v, .5, .5 + .075 * k + Math.max(0, p - 4.1) * .12, 1.16 + .12 * k), kind: 0, vel, ms, t, lamp });
+        if (p > 2.2) { this.scene2(1); this.scene2(2); } if (p > 5) this.scene2(3); if (p > 8) this.scene2(4);
+        if (sky && (g.m1 == null || g.m1 < 1 || !fx.ready('nwd'))) fx.draw({ tex: 'sky', mask: 'skym', alt: 'skyw', glow: wing, cam: GL.cam(1.7778, v, .5, .5 + .075 * k + Math.max(0, p - 4.1) * .12, 1.16 + .12 * k), kind: 0, vel, ms, t, lamp });
         if (g.m1 > 0 && g.m2 < 1) fx.draw({ tex: 'nwd', alt: 'nwu', cam: g.cn, kind: 1, mix: g.m1, eyes: g.eyes, bonk: bk, hot: [.758, .555], ms, t, lamp: lamp * .6 });
         if (g.m2 > 0 && g.m3 < 1) fx.draw({ tex: 'fac', cam: g.cf, kind: 2, mix: g.m2, ms, t, lamp: lamp * .75 });
         if (g.m3 > 0) fx.draw({ tex: 'stall', cam: g.cs, kind: 3, mix: g.m3, glow: g.glow, hot: this.slot, ms, t, lamp });
+        if (this.fbOn) { this.fbOn = false; this.E.fb.forEach((n) => { n.style.opacity = 0; }); }
       }
-    } else if ((!fx || !fx.ok) && inSky && this.st) { [['nwd', this.st.cn, this.st.m1], ['fac', this.st.cf, this.st.m2], ['stall', this.st.cs, this.st.m3]].forEach(([n, a, m]) => { const im = this.el.querySelector('[data-fb=' + n + ']'), w = vw / a[2], h = vh / a[3]; im.style.width = w + 'px'; im.style.height = h + 'px'; im.style.transform = 'translate(' + (vw / 2 - a[0] * w) + 'px,' + (vh / 2 - a[1] * h) + 'px)'; im.style.opacity = m; }); }
+    } else if ((!fx || fx.dead) && inSky && this.st) { this.fbOn = true; [['nwd', this.st.cn, this.st.m1], ['fac', this.st.cf, this.st.m2], ['stall', this.st.cs, this.st.m3]].forEach(([n, a, m]) => { const im = this.el.querySelector('[data-fb=' + n + ']'), w = vw / a[2], h = vh / a[3]; im.style.width = w + 'px'; im.style.height = h + 'px'; im.style.transform = 'translate(' + (vw / 2 - a[0] * w) + 'px,' + (vh / 2 - a[1] * h) + 'px)'; im.style.opacity = m; }); }
     const S = this.sp; if (!S || calm || !(inSky || inEnd)) return;
     const ph = this.ph, ac = Math.max(-1.6, Math.min(1.6, this.vel - (this.lv || 0))); this.lv = this.vel;
     S.y.v -= ac * 120; S.r.v += ac * 26; S.leaf.v -= ac * 60 + (this.mx - (this.lmx || this.mx)) * .06; this.lmx = this.mx;
@@ -302,8 +384,8 @@ class NokShop {
     const touch = p > 3.12 && p < 3.72 || inEnd && this.ep > .9, h = Math.min(.04, dt / 1000) / 4;
     for (let i = 0; i < 4; i++) {
       if (touch) [[-.306, .212, S.lx, S.ly, 'hitL'], [.208, -.112, S.rx, S.ry, 'hitR']].forEach(([tx, ty, hx, hy, id]) => {
-          const ax = tx + hx.x / ph, ay = ty + hy.x / ph; let on = false;
-          [[0, .17, .272], [0, -.1, .152]].forEach(([cx, cy, R]) => { const dx = cx + S.x.x / ph - ax, dy = cy + S.y.x / ph - ay, d = Math.hypot(dx, dy) || 1, o = R + .014 - d; if (o > 0) { on = true; const f = o * ph * 900 * h, nx = dx / d, ny = dy / d; S.x.v += nx * f; S.y.v += ny * f; S.r.v += nx * f * .16 - ny * f * .05 * Math.sign(dx); hx.v -= nx * f * 1.2; hy.v -= ny * f * 1.2; } });
+          const E = inEnd ? this.eg : null, ax = tx + (E ? id === 'hitL' ? E.L : E.R : 0) + hx.x / ph, ay = ty + hy.x / ph; let on = false;
+          (E ? E.C : [[0, .17, .272], [0, -.1, .152]]).forEach(([cx, cy, R]) => { const dx = cx + S.x.x / ph - ax, dy = cy + S.y.x / ph - ay, d = Math.hypot(dx, dy) || 1, o = R + .014 - d; if (o > 0) { on = true; const f = o * ph * 900 * h, nx = dx / d, ny = dy / d; S.x.v += nx * f; S.y.v += ny * f; S.r.v += nx * f * .16 - ny * f * .05 * Math.sign(dx); hx.v -= nx * f * 1.2; hy.v -= ny * f * 1.2; } });
           if (on && !this[id]) { const hard = Math.min(1, Math.hypot(S.x.v, S.y.v) / 500); if (hard > .12) { this.knock(hard); S.sq.v += hard * 3; } } this[id] = on;
       });
       for (const n in S) S[n].step(h);
@@ -359,7 +441,7 @@ class NokShop {
     if (pon) { const wd = s * ph * 1.75; pf.style.width = wd + 'px'; pf.style.opacity = po; pf.style.transform = 'translate(' + (X + mm * (first ? .85 : .7) * vw - wd * .47) + 'px,' + (Y + mm * -(first ? .34 : .42) * vh - wd * .56) + 'px) scale(' + (gt > 0 ? .7 + .3 * io(gt) : 1 + .7 * o3(tp)) + ') rotate(' + (tp * 24 - gt * 14) + 'deg)'; }
     /* lenta va ishchi */
     const be = 1 - o3(sg(8.3, 8.72)) + io(sg(13.2, 13.6)), belt = this.q('belt'), on = be < 1 && t < 13.7; belt.style.visibility = on ? 'visible' : 'hidden'; this.beltB = B;
-    if (on) { belt.style.transform = 'translateY(' + (be * .5 * vh) + 'px)'; this.q('ride').style.transform = 'translateX(' + bx + 'px)'; this.q('slat').style.backgroundPositionX = B + 'px'; this.el.querySelectorAll('[data-gear]').forEach((g) => { g.style.transform = 'rotate(' + (B / (vh * .095) * 57.3 * g.getAttribute('data-gear')) + 'deg)'; }); const step = Math.floor(B / 74); if (step !== this.bs) { this.bs = step; this.tick(420, .06); } }
+    if (on) { belt.style.transform = 'translateY(' + (be * .5 * vh) + 'px)'; this.q('ride').style.transform = 'translateX(' + bx + 'px)'; this.q('slat').style.backgroundPositionX = B + 'px'; this.E.gear.forEach((g) => { g.style.transform = 'rotate(' + (B / (vh * .095) * 57.3 * g.getAttribute('data-gear')) + 'deg)'; }); const step = Math.floor(B / 74); if (step !== this.bs) { this.bs = step; this.tick(420, .06); } }
     const wk = this.q('work'), wo = 1 - o3(sg(12.1, 12.55)), wd = io(sg(13.2, 13.55)); wk.style.visibility = t > 12.1 && t < 13.6 ? 'visible' : 'hidden'; if (t > 12.1 && t < 13.6) wk.style.transform = 'translate(' + ((small ? .5 : .56) * vw - .39 * vh + wo * .6 * vw) + 'px,' + (.055 * vh + wd * vh) + 'px) rotate(' + (3 * Math.sin(sg(12.55, 13.1) * 9.4)) + 'deg)';
     this.flies(st.m1 > .6 && st.m2 < .5 ? st.cn : null);
     /* zarbalar */
@@ -377,14 +459,14 @@ class NokShop {
   }
   flap(now) {
     const c = this.fc, vw = this.vw, vh = this.vh, t = now / 1000;
-    this.el.querySelectorAll('[data-fly]').forEach((n, i) => { if (!c) { n.style.visibility = 'hidden'; return; } const u = [.30, .52][i] + .05 * Math.sin(t * .5 + i * 3) + .02 * Math.sin(t * 1.7), w = [.62, .56][i] + .035 * Math.sin(t * .8 + i) + .01 * Math.sin(t * 3.1), f = .35 + .65 * Math.abs(Math.sin(t * 9 + i)); n.style.visibility = 'visible'; n.style.transform = 'translate(' + ((u - c[0]) / c[2] + .5) * vw + 'px,' + ((w - c[1]) / c[3] + .5) * vh + 'px) rotate(' + (14 * Math.sin(t * .7 + i * 2)) + 'deg)'; n.querySelector('[data-w1]').setAttribute('transform', 'scale(' + f + ',1)'); n.querySelector('[data-w2]').setAttribute('transform', 'scale(' + f + ',1)'); });
+    this.E.fly.forEach((n, i) => { if (!c) { n.style.visibility = 'hidden'; return; } const u = [.30, .52][i] + .05 * Math.sin(t * .5 + i * 3) + .02 * Math.sin(t * 1.7), w = [.62, .56][i] + .035 * Math.sin(t * .8 + i) + .01 * Math.sin(t * 3.1), f = .35 + .65 * Math.abs(Math.sin(t * 9 + i)); n.style.visibility = 'visible'; n.style.transform = 'translate(' + ((u - c[0]) / c[2] + .5) * vw + 'px,' + ((w - c[1]) / c[3] + .5) * vh + 'px) rotate(' + (14 * Math.sin(t * .7 + i * 2)) + 'deg)'; n.querySelector('[data-w1]').setAttribute('transform', 'scale(' + f + ',1)'); n.querySelector('[data-w2]').setAttribute('transform', 'scale(' + f + ',1)'); });
   }
   poke(d) {
     const S = this.sp; if (!S || this.mq.matches) return; S.x.v += d * 520; S.r.v += d * 70; S.y.v -= 120; S.sq.v += 2.4; (d > 0 ? S.lx : S.rx).v -= d * 260; this.knock(.8);
     const r = this.q('rig').getBoundingClientRect(), a = this.el.getBoundingClientRect(), k = (this.k || 1), sc = Math.min(1, this.vw / (1.5 * this.ph)); this.burst((r.left - a.left) / k + (d > 0 ? -.3 : .21) * this.ph * sc, (r.top - a.top) / k + (d > 0 ? .21 : -.11) * this.ph * sc, 12);
   }
   cross(dt, calm) {
-    const f = calm ? 1 : 1 - Math.pow(.0000001, dt / 1000);
+    const f = calm ? 1 : 1 - Math.pow(1e-11, dt / 1000);
     let w = 34, h = 34, x = this.mx - 17, y = this.my - 17, tip = '';
     if (this.hot && this.hot.isConnected) {
       tip = this.hot.getAttribute('data-tip') || '';
@@ -393,18 +475,34 @@ class NokShop {
     if (!this.box) this.box = { x, y, w, h };
     const b = this.box; b.x += (x - b.x) * f; b.y += (y - b.y) * f; b.w += (w - b.w) * f; b.h += (h - b.h) * f;
     const cb = this.q('cb'); cb.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px)'; cb.style.width = b.w + 'px'; cb.style.height = b.h + 'px';
-    this.lx = this.lx == null ? this.mx : this.lx + (this.mx - this.lx) * Math.min(1, f * 1.6); this.ly = this.ly == null ? this.my : this.ly + (this.my - this.ly) * Math.min(1, f * 1.6); this.q('cx').style.transform = 'translateX(' + this.lx + 'px)'; this.q('cy').style.transform = 'translateY(' + this.ly + 'px)';
+    this.q('cx').style.transform = 'translateX(' + this.mx + 'px)'; this.q('cy').style.transform = 'translateY(' + this.my + 'px)';
     const ct = this.q('ct'); if (tip) ct.textContent = tip; ct.style.opacity = tip ? 1 : 0;
   }
   down(e) {
-    if (this.wantSound === undefined && !(e.target.closest && e.target.closest('[data-snd]'))) this.sound(true);
+    if (!this.wall && this.wantSound === undefined && !(e.target.closest && e.target.closest('[data-snd]'))) this.sound(true);
     this.onMove(e); if (this.fx && !this.mq.matches) this.fx.ripple(this.mx / this.vw, this.my / this.vh);
-    const t = e.target.closest && e.target.closest('[data-hit]');
+    const t = e.target.closest && e.target.closest('[data-hit]'), hit = t && t.getAttribute('data-hit'), btn = e.target.closest && e.target.closest('button');
+    if (hit === 'game') { const g = this.arcade(); if (e.pointerType === 'mouse') { if (e.button === 0) g.drop(); } else { const r = t.getBoundingClientRect(), k = this.k || 1, w = g.where((e.clientX - r.left) / k, (e.clientY - r.top) / k); if (w.i !== g.act) g.bay(w.i); g.point((e.clientX - r.left) / k, (e.clientY - r.top) / k); } return; }
+    if (hit === 'pile') { const w = this.pileW, r = this.q('pile').getBoundingClientRect(), k = this.k || 1, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, b = w.at(x, y); this.knock(.7); if (b && e.pointerType === 'mouse') { const c = Math.cos(-b.a), s = Math.sin(-b.a), dx = x - b.x, dy = y - b.y; w.pin = { b, x: dx * c - dy * s, y: dx * s + dy * c, tx: x, ty: y }; e.preventDefault(); } else if (b) { b.vy -= 620; b.vx += (b.x - x) * 9; b.w += Math.random() * 6 - 3; w.wake(); } return; }
     if (t && window.anime) {
-      if (t.getAttribute('data-hit') === 'pear' && e.pointerType !== 'touch' && this.sp) { this.drag = { x: this.mx - this.sp.x.x, y: this.my - this.sp.y.x }; e.preventDefault(); }
+      if (hit === 'pear' && e.pointerType !== 'touch' && this.sp) { this.drag = { x: this.mx - this.sp.x.x, y: this.my - this.sp.y.x }; e.preventDefault(); }
       this.knock(1.2); this.burst(this.mx, this.my, 16);
-      if (t.getAttribute('data-hit') === 'pear' && this.sp && !this.mq.matches) { this.sp.sq.v += 3.6; this.sp.r.v += this.mx > this.vw / 2 ? -60 : 60; this.sp.leaf.v += 160; }
-    } else if (window.anime) this.burst(this.mx, this.my, 5);
+      if (hit === 'pear' && this.sp && !this.mq.matches) { this.sp.sq.v += 3.6; this.sp.r.v += this.mx > this.vw / 2 ? -60 : 60; this.sp.leaf.v += 160; }
+    } else if (!btn && this.scene === 'sky' && !this.mq.matches) { this.hold = true; if (this.air) this.air.scatter(this.mx, this.my, 16); this.puff({ f: 420, to: 150, g: .5, d: .7, a: .05, q: .6 }); }
+    else if (window.anime) this.burst(this.mx, this.my, 5);
+  }
+  /* bosilganda bulutlar kursordan qochadi, qo‘yib yuborilgach sekin qaytadi */
+  scatter(h, mvx, mvy) {
+    if (!this.cl) return; const go = this.press > 0 && this.scene === 'sky'; if (!go && !this.clOn) return;
+    if (this.hold && this.air && Math.hypot(mvx, mvy) > 7) this.air.scatter(this.mx, this.my, 1);
+    const a = this.el.getBoundingClientRect(), k = this.k || 1; this.clOn = go;
+    this.cl.forEach((c) => {
+      let x = 0, y = 0;
+      if (go) { const r = c.n.getBoundingClientRect(); if (r.width && r.bottom > a.top && r.top < a.bottom && r.right > a.left && r.left < a.right) { const w = r.width / k, dx = (r.left + r.width / 2 - a.left) / k - c.x.x - this.mx, dy = (r.top + r.height / 2 - a.top) / k - c.y.x - this.my, d = Math.hypot(dx, dy) || 1, g = Math.max(0, 1 - d / (w * .55 + 240)); x = dx / d * g * (150 + w * .22); y = dy / d * g * (90 + w * .10); if (c.low) { x *= 1.35; y = Math.abs(y) * .55; } } }
+      if (!x && !c.on) return; c.x.to = x; c.y.to = y; c.x.k = c.y.k = go ? 46 : 7; c.x.d = c.y.d = go ? 9 : 4.6; c.x.step(h); c.y.step(h);
+      c.on = Math.abs(c.x.x) + Math.abs(c.y.x) + Math.abs(c.x.v) > .4; this.clOn = this.clOn || c.on; const m = Math.hypot(c.x.x, c.y.x);
+      c.n.style.translate = c.on ? c.x.x.toFixed(1) + 'px ' + c.y.x.toFixed(1) + 'px' : ''; c.n.style.opacity = c.on ? (1 - Math.min(.5, m / 420)).toFixed(3) : '';
+    });
   }
   burst(x, y, n, kind) {
     if (!window.anime || !this.el || this.mq.matches || x < -50) return;
@@ -418,28 +516,18 @@ class NokShop {
       window.anime.animate(d, { rotate: Math.random() * 360, translateX: { to: Math.cos(a) * v, ease: 'out(3)' }, translateY: [{ to: Math.sin(a) * v - 70, ease: 'out(2)', duration: 280 }, { to: Math.sin(a) * v + 260, ease: 'in(2)', duration: 520 }], scale: { to: .2, ease: 'in(3)' }, duration: 800, onComplete: () => d.remove() });
     }
   }
-  physics(calm) {
-    const P = this.q('pile'), W = P.offsetWidth, H = P.offsetHeight - 14, B = Object.values(this.bodies); if (!B.length) return;
-    const pr = P.getBoundingClientRect(), er = this.el.getBoundingClientRect(), k = this.k || 1, mx = this.mx - (pr.left - er.left) / k, my = this.my - (pr.top - er.top) / k;
-    if (this.fine && mx > 0 && mx < W && my > 0 && my < H) this.awake = 200;
-    let e = 0;
-    for (let n = calm ? 500 : 2; n--;) {
-      B.forEach((b) => {
-          b.vy += .32; b.vx *= .992; b.x += b.vx; b.y += b.vy;
-          if (this.fine && !calm) { const dx = b.x - mx, dy = b.y - my, d = Math.hypot(dx, dy) || 1, R = b.r + 34; if (d < R) { b.vx += dx / d * (R - d) * .09; b.vy += dy / d * (R - d) * .09; } }
-          const w = b.r * 1.4; if (b.x < w) { b.x = w; b.vx *= -.4; } if (b.x > W - w) { b.x = W - w; b.vx *= -.4; }
-          if (b.y > H - b.r) { b.y = H - b.r; if (b.vy > 4 && !calm) this.knock(Math.min(1, b.vy / 14)); b.vy *= -.32; if (Math.abs(b.vy) < .7) b.vy = 0; b.vx *= .95; }
-          b.a += b.vx * 1.1; const lim = Math.max(-92, Math.min(92, b.a)); b.a += (lim - b.a) * .1;
-      });
-      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, o = a.r + b.r - d; if (o > 0) { const nx = dx / d, ny = dy / d; a.x -= nx * o / 2; a.y -= ny * o / 2; b.x += nx * o / 2; b.y += ny * o / 2; const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v < 0) { const m = v * .62; a.vx += nx * m; a.vy += ny * m; b.vx -= nx * m; b.vy -= ny * m; } } }
-    }
-    B.forEach((b) => { e += Math.abs(b.vx) + Math.abs(b.vy); const iw = b.n.offsetWidth; b.n.style.transform = 'translate(' + (b.x - iw / 2) + 'px,' + (b.y - b.h * .62) + 'px) rotate(' + b.a + 'deg)'; b.n.style.transformOrigin = '50% 62%'; });
-    this.awake--;
+  physics(dt, calm) {
+    const w = this.pileW; if (!w || !w.B.length) return; const P = this.q('pile'), pr = P.getBoundingClientRect(), er = this.el.getBoundingClientRect(), k = this.k || 1, mx = this.mx - (pr.left - er.left) / k, my = this.my - (pr.top - er.top) / k;
+    w.push = this.fine && !calm && !w.pin && this.hot && this.hot.getAttribute('data-hit') !== 'pile' && mx > 0 && mx < w.o.x1 && my > 0 && my < w.o.fl ? [mx, my, 26] : null;
+    if (w.pin) { w.pin.tx = Math.max(0, Math.min(w.o.x1, mx)); w.pin.ty = Math.min(w.o.fl, my); }
+    if (w.asleep && !w.pin && !w.push && this.placed) return;
+    if (calm) { for (let n = 0; n < 900 && !w.asleep; n++) w.step(1 / 120); } else { this.pa = Math.min(.05, (this.pa || 0) + dt / 1000); let n = 0; while (this.pa >= 1 / 120 && n++ < 6) { this.pa -= 1 / 120; w.step(1 / 120); } }
+    w.B.forEach((b) => { b.n.style.transform = 'translate(' + (b.x - b.cx).toFixed(2) + 'px,' + (b.y - b.cy).toFixed(2) + 'px) rotate(' + b.a.toFixed(4) + 'rad)'; }); this.placed = true;
   }
   /* ---------- o'tish ---------- */
   go(y) { this.scr.scrollTo({ top: y, behavior: this.mq.matches ? 'auto' : 'smooth' }); }
   showPanel(i, force) {
-    const s = this.q('shop'), span = s.offsetHeight - this.vh, y = s.offsetTop + span * i / (this.data.length - 1);
+    const span = this.off.shopH - this.vh, y = this.off.shop + span * i / (this.data.length - 1);
     if (force || Math.abs(this.scr.scrollTop - y) > this.vh * .5) this.go(y + 1);
   }
   /* ---------- ovoz (WebAudio, fayl yo'q) ---------- */
