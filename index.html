@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nok: onlayn do‘kon</title>
+<meta name="description" content="Nok onlayn do‘koni: WebGL effektlar, skroll animatsiyalari va savatli portfolio namunasi.">
+<link rel="icon" href="assets/img/pear-vilyams.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Onest:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nok">
+
+<div class="x-scr" data-x="scr" tabindex="0" role="region" aria-label="Nok do‘koni sahifasi">
+
+<section class="sky" data-x="sky" aria-label="Nokning tushishi">
+<div class="sky-box-1">
+<img class="x-bg" data-x="bg" src="assets/img/sky.webp" alt="Moyli bo‘yoqdagi osmon: bulutlar, farishtalar va o‘rtada quyosh nuri">
+<canvas class="x-gl" data-x="gl" aria-hidden="true"></canvas>
+<img class="sky-pic-1" data-fb="nwd" src="assets/img/newton.webp" alt="Nok daraxti ostida kitob o‘qiyotgan Isaak Nyuton" loading="lazy">
+<img class="sky-pic-1" data-fb="fac" src="assets/img/factory.webp" alt="Eski meva zavodi zali" loading="lazy">
+<img class="sky-pic-1" data-fb="stall" src="assets/img/stall.webp" alt="Yo‘l-yo‘l ayvonli meva rastasi" loading="lazy">
+<svg class="sky-svg-1" data-fly="0" aria-hidden="true" width="46" height="38" viewBox="-23 -19 46 38"><g data-w1="1"><path d="M0 0C-6 -16 -22 -17 -20 -5C-19 2 -9 3 0 1C-9 4 -15 9 -11 14C-6 17 -1 8 0 1Z" fill="#7FA9CF"></path></g><g data-w2="1"><path d="M0 0C6 -16 22 -17 20 -5C19 2 9 3 0 1C9 4 15 9 11 14C6 17 1 8 0 1Z" fill="#A9C6DE"></path></g><path d="M0 -6V8" stroke="#2A2018" stroke-width="2.200" stroke-linecap="round"></path></svg>
+<svg class="sky-svg-1" data-fly="1" aria-hidden="true" width="40" height="33" viewBox="-23 -19 46 38"><g data-w1="1"><path d="M0 0C-6 -16 -22 -17 -20 -5C-19 2 -9 3 0 1C-9 4 -15 9 -11 14C-6 17 -1 8 0 1Z" fill="#D07A3A"></path></g><g data-w2="1"><path d="M0 0C6 -16 22 -17 20 -5C19 2 9 3 0 1C9 4 15 9 11 14C6 17 1 8 0 1Z" fill="#E39A54"></path></g><path d="M0 -6V8" stroke="#2A2018" stroke-width="2.200" stroke-linecap="round"></path></svg>
+<div class="x-work" data-x="work"><img class="sky-pic-2" src="assets/img/worker.webp" alt="Kepkali zavod ishchisi"></div>
+<div class="x-belt" data-x="belt">
+<div class="x-ride" data-x="ride">
+<img class="sky-pic-3" src="assets/img/pear-ormon.webp" alt="" style="left: calc(-7 * max(19vw, 23vh)); height: 31vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-abate.webp" alt="" style="left: calc(-6 * max(19vw, 23vh)); height: 36vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-vilyams.webp" alt="" style="left: calc(-5 * max(19vw, 23vh)); height: 30vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-konferensiya.webp" alt="" style="left: calc(-4 * max(19vw, 23vh)); height: 34vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-komis.webp" alt="" style="left: calc(-3 * max(19vw, 23vh)); height: 28vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-ormon.webp" alt="" style="left: calc(-2 * max(19vw, 23vh)); height: 31vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-abate.webp" alt="" style="left: calc(-1 * max(19vw, 23vh)); height: 36vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-vilyams.webp" alt="" style="left: calc(1 * max(19vw, 23vh)); height: 30vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-konferensiya.webp" alt="" style="left: calc(2 * max(19vw, 23vh)); height: 34vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-komis.webp" alt="" style="left: calc(3 * max(19vw, 23vh)); height: 28vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-ormon.webp" alt="" style="left: calc(4 * max(19vw, 23vh)); height: 31vh; width: auto">
+<img class="sky-pic-3" src="assets/img/pear-abate.webp" alt="" style="left: calc(5 * max(19vw, 23vh)); height: 36vh; width: auto">
+</div>
+<div class="x-slat" data-x="slat"></div>
+<div class="sky-box-2"></div>
+<div class="sky-box-3"></div>
+<img class="sky-pic-4" data-gear="1" src="assets/img/gear.webp" alt="" style="left: 6vw; top: 17.5vh; width: 19vh; height: 19vh">
+<img class="sky-pic-4" data-gear="-1.46" src="assets/img/gear.webp" alt="" style="left: 23vw; top: 15.5vh; width: 13vh; height: 13vh">
+<img class="sky-pic-4" data-gear="1" src="assets/img/gear.webp" alt="" style="left: 42vw; top: 17.5vh; width: 19vh; height: 19vh">
+<img class="sky-pic-4" data-gear="-1.46" src="assets/img/gear.webp" alt="" style="left: 60vw; top: 15.5vh; width: 13vh; height: 13vh">
+<img class="sky-pic-4" data-gear="1" src="assets/img/gear.webp" alt="" style="left: 79vw; top: 17.5vh; width: 19vh; height: 19vh">
+<img class="sky-pic-4" data-gear="-1.46" src="assets/img/gear.webp" alt="" style="left: 96vw; top: 15.5vh; width: 13vh; height: 13vh">
+</div>
+<div class="x-dark" data-x="dark"></div>
+<img class="x-far1" data-x="far1" src="assets/img/cloud-3.webp" alt="">
+<img class="x-far2" data-x="far2" src="assets/img/cloud-4.webp" alt="">
+
+<img class="x-h1k" data-x="h1k" src="assets/img/hand-palm.webp" alt="">
+<img class="x-h1k" data-x="h2k" src="assets/img/hand-palm.webp" alt="">
+<div class="x-rig" data-x="rig">
+<div class="x-hl" data-x="hl"><div data-x="hlp">
+<img class="sky-pic-5" src="assets/img/hand-left.webp" alt="Chapdan cho‘zilgan qo‘l">
+<img class="sky-pic-6" src="assets/img/cloud-5.webp" alt="">
+</div></div>
+<div class="x-hr" data-x="hr"><div data-x="hrp">
+<img class="sky-pic-5" src="assets/img/hand-right.webp" alt="O‘ngdan cho‘zilgan qo‘l">
+<img class="sky-pic-7" src="assets/img/cloud-4.webp" alt="">
+</div></div>
+<div class="x-ring" data-x="ring"></div>
+<div class="x-pear" data-x="pear" data-tip="Ushlab torting" data-hit="pear">
+<div class="x-phys" data-x="phys">
+<div class="x-tilt" data-x="tilt">
+<div class="idle x-tilt">
+<img class="x-gl" data-s="5" src="assets/img/slice-5.webp" alt="">
+<img class="x-gl" data-s="4" src="assets/img/slice-4.webp" alt="">
+<img class="x-gl" data-s="3" src="assets/img/slice-3.webp" alt="">
+<img class="x-gl" data-s="2" src="assets/img/slice-2.webp" alt="">
+<img class="x-gl" data-s="1" src="assets/img/slice-1.webp" alt="">
+<div class="x-tilt" data-s="0">
+<div class="x-leaf" data-x="leaf"><img class="flut x-leafp" data-x="leafp" src="assets/img/leaf.webp" alt=""></div>
+<img class="x-gl" src="assets/img/slice-0.webp" alt="">
+</div>
+<img class="x-gl" data-x="whole" src="assets/img/pear-whole.webp" alt="Tilla rang nok">
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="x-scan" data-x="scan"></div>
+<img class="x-h1k" data-x="h1" src="assets/img/hand-h1.webp" alt="Nokni ko‘targan qo‘l">
+<img class="x-h1k" data-x="h2" src="assets/img/hand-h2.webp" alt="Zavod ishchisining qo‘li">
+<div class="sky-svg-1" data-x="puff" aria-hidden="true"><img class="sky-pic-8" src="assets/img/cloud-5.webp" alt=""><img class="sky-pic-9" src="assets/img/cloud-4.webp" alt=""></div>
+<img class="x-rush3" data-x="rush3" src="assets/img/cloud-2.webp" alt="">
+<div class="cap capc sky-box-4" data-cap="0"><img class="sky-pic-10" src="assets/img/cloud-4.webp" alt=""><h2 class="sky-h2-1">Tortishish kuchi bepul yetkazadi</h2></div>
+<div class="cap capc sky-box-4" data-cap="1"><img class="sky-pic-10" src="assets/img/cloud-4.webp" alt=""><h2 class="sky-h2-1">Kimdir egilib oldi</h2></div>
+<h2 class="cap sky-h2-2" data-cap="2">Zavodda navbat kutdi</h2>
+<h2 class="cap sky-h2-2" data-cap="3">Ishchi eng yaxshisini tanladi</h2>
+<div class="cap capc sky-box-4" data-cap="4"><img class="sky-pic-10" src="assets/img/cloud-4.webp" alt=""><h2 class="sky-h2-1">Rastada joyini topdi</h2></div>
+<h2 data-x="inh" class="inh x-inh">Ichida nima bor?</h2>
+<div class="lab sky-box-5" data-lab="0"><i class="sky-i-1"></i><strong class="sky-strong-1">Band</strong><span>Atrofini bosing. Yumshoq bo‘lsa, nok pishgan.</span></div>
+<div class="lab sky-box-5" data-lab="1"><i class="sky-i-1"></i><strong class="sky-strong-1">Po‘st</strong><span>Hidi shu yerda. Yuving, lekin archmang.</span></div>
+<div class="lab sky-box-5" data-lab="2"><i class="sky-i-1"></i><strong class="sky-strong-1">Et</strong><span>Nok ichkaridan pishadi, sharbat ham shu yerdan boshlanadi.</span></div>
+<div class="lab sky-box-5" data-lab="3"><i class="sky-i-1"></i><strong class="sky-strong-1">O‘zak</strong><span>Atrofida mayda tosh hujayralar bor. Tishda qumdek g‘ichirlaydi.</span></div>
+<div class="lab sky-box-5" data-lab="4"><i class="sky-i-1"></i><strong class="sky-strong-1">Urug‘</strong><span>O‘ntagacha bo‘ladi. Achchiq, yemang.</span></div>
+
+<div data-x="bank" class="bank x-bank">
+<div class="sky-box-6"></div>
+<img class="sky-pic-11" src="assets/img/cloud-1.webp" alt="">
+<img class="sky-pic-12" src="assets/img/cloud-2.webp" alt="">
+<img class="sky-pic-13" src="assets/img/cloud-4.webp" alt="">
+<img class="sky-pic-14" src="assets/img/cloud-3.webp" alt="">
+<img class="sky-pic-15" src="assets/img/cloud-4.webp" alt="">
+<div class="sky-box-7"></div>
+<div class="bankt sky-box-8">
+<h1 class="h1w sky-h1-1"><span data-w="0">Osmondan</span> <span data-w="1">tushgan</span> <span data-w="2">nok</span></h1>
+<div class="herorow sky-box-9">
+<p class="sky-para-1">Pastga aylantiring: nok bulutlardan o‘tib, savatingizga tushadi.</p>
+<button class="sky-btn-1" data-tip="Navlarga" data-act="goShop">Nok tanlash</button>
+</div>
+</div>
+</div>
+
+<img class="x-rush1" data-x="rush1" src="assets/img/cloud-2.webp" alt="">
+<img class="x-rush2" data-x="rush2" src="assets/img/cloud-3.webp" alt="">
+<div data-x="capa" class="capc x-capa">
+<img class="sky-pic-16" src="assets/img/cloud-4.webp" alt="">
+<p class="sky-para-2">Shoxdan uzildi.</p>
+</div>
+<div data-x="capb" class="capc x-capb">
+<img class="sky-pic-17" src="assets/img/cloud-5.webp" alt="">
+<p class="sky-para-3">Bulut ham ushlab qololmadi.</p>
+</div>
+<div data-x="capc" class="capc x-capc">
+<img class="sky-pic-18" src="assets/img/cloud-4.webp" alt="">
+<div class="sky-box-10">
+<p class="sky-para-4">Har bir nok qo‘lda teriladi</p>
+<p class="sky-para-5">Ezilgan nok tez buziladi, shuning uchun shoshilmaymiz.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="shop" data-x="shop" aria-label="Nok navlari">
+<div class="shopbg" data-x="shopbg">
+<canvas class="x-gl" data-x="sgl" aria-hidden="true"></canvas>
+<div class="x-track" data-x="track">
+<article class="shop-article-1" data-panel="0" style="color: #FFF3D6">
+<img class="pimg shop-pic-1" data-pp="0" data-hit="shop" data-tip="Vilyams" src="assets/img/pear-vilyams.webp" alt="Tilla rang Vilyams noki" style="height: 86vh">
+<div class="ptxt shop-box-1" data-pt="0">
+<h2 class="pname shop-h2-1" style="font-size: 11.8vw">Vilyams</h2>
+<p class="shop-para-1">Sharbati iyakdan oqadigan nok. Sarg‘aygan kuni yeng, ertaga kech bo‘ladi.</p>
+<div class="shop-box-2">
+<button class="stk shop-btn-1" data-tip="Savatga" data-add="0" data-focus="0" aria-label="Vilyams nokidan 1 kg savatga, 28 000 so‘m"><span class="shop-text-1">Savatga</span><span class="shop-text-2">28 000 so‘m/kg</span></button>
+<div class="shop-box-3" data-has="0" hidden><button class="shop-btn-2" data-sub="0" data-focus="0" aria-label="Vilyams nokidan 1 kg olib tashlash">−</button><strong>Savatda <span data-qty="0">0</span> kg</strong></div>
+</div>
+</div>
+</article>
+<article class="shop-article-1" data-panel="1" style="color: #14243A">
+<img class="pimg shop-pic-1" data-pp="1" data-hit="shop" data-tip="O‘rmon go‘zali" src="assets/img/pear-ormon.webp" alt="Bir yuzi qizil O‘rmon go‘zali noki" style="height: 80vh">
+<div class="ptxt shop-box-1" data-pt="1">
+<h2 class="pname shop-h2-1" style="font-size: 9.6vw">O‘rmon go‘zali</h2>
+<p class="shop-para-1">Quyosh tekkan yuzi qizaradi. Nordon-shirin, pishgach uzoq turmaydi.</p>
+<div class="shop-box-2">
+<button class="stk shop-btn-1" data-tip="Savatga" data-add="1" data-focus="1" aria-label="O‘rmon go‘zali nokidan 1 kg savatga, 24 000 so‘m"><span class="shop-text-1">Savatga</span><span class="shop-text-2">24 000 so‘m/kg</span></button>
+<div class="shop-box-3" data-has="1" hidden><button class="shop-btn-2" data-sub="1" data-focus="1" aria-label="O‘rmon go‘zali nokidan 1 kg olib tashlash">−</button><strong>Savatda <span data-qty="1">0</span> kg</strong></div>
+</div>
+</div>
+</article>
+<article class="shop-article-1" data-panel="2" style="color: #14243A">
+<img class="pimg shop-pic-1" data-pp="2" data-hit="shop" data-tip="Konferensiya" src="assets/img/pear-konferensiya.webp" alt="Uzunchoq, zangori-jigarrang Konferensiya noki" style="height: 86vh">
+<div class="ptxt shop-box-1" data-pt="2">
+<h2 class="pname shop-h2-1" style="font-size: 7.9vw">Konferensiya</h2>
+<p class="shop-para-1">Po‘sti dag‘al, eti mayin. Qattiqligidayoq shirin, yo‘lga olish uchun qulay.</p>
+<div class="shop-box-2">
+<button class="stk shop-btn-1" data-tip="Savatga" data-add="2" data-focus="2" aria-label="Konferensiya nokidan 1 kg savatga, 26 000 so‘m"><span class="shop-text-1">Savatga</span><span class="shop-text-2">26 000 so‘m/kg</span></button>
+<div class="shop-box-3" data-has="2" hidden><button class="shop-btn-2" data-sub="2" data-focus="2" aria-label="Konferensiya nokidan 1 kg olib tashlash">−</button><strong>Savatda <span data-qty="2">0</span> kg</strong></div>
+</div>
+</div>
+</article>
+<article class="shop-article-1" data-panel="3" style="color: #FFF3D6">
+<img class="pimg shop-pic-1" data-pp="3" data-hit="shop" data-tip="Abate Fetel" src="assets/img/pear-abate.webp" alt="Bo‘yni uzun Abate Fetel noki" style="height: 90vh">
+<div class="ptxt shop-box-1" data-pt="3">
+<h2 class="pname shop-h2-1" style="font-size: 10.6vw">Abate Fetel</h2>
+<p class="shop-para-1">Bo‘yni uzun, hidi asalga yaqin. Pishloq yoniga tilib qo‘ying.</p>
+<div class="shop-box-2">
+<button class="stk shop-btn-1" data-tip="Savatga" data-add="3" data-focus="3" aria-label="Abate Fetel nokidan 1 kg savatga, 34 000 so‘m"><span class="shop-text-1">Savatga</span><span class="shop-text-2">34 000 so‘m/kg</span></button>
+<div class="shop-box-3" data-has="3" hidden><button class="shop-btn-2" data-sub="3" data-focus="3" aria-label="Abate Fetel nokidan 1 kg olib tashlash">−</button><strong>Savatda <span data-qty="3">0</span> kg</strong></div>
+</div>
+</div>
+</article>
+<article class="shop-article-1" data-panel="4" style="color: #14243A">
+<img class="pimg shop-pic-1" data-pp="4" data-hit="shop" data-tip="Komis" src="assets/img/pear-komis.webp" alt="Dumaloq yashil Komis noki" style="height: 76vh">
+<div class="ptxt shop-box-1" data-pt="4">
+<h2 class="pname shop-h2-1" style="font-size: 13.6vw">Komis</h2>
+<p class="shop-para-1">Sariyog‘dek eriydi. Yarmini kesib, qoshiq bilan yesa ham bo‘ladi.</p>
+<div class="shop-box-2">
+<button class="stk shop-btn-1" data-tip="Savatga" data-add="4" data-focus="4" aria-label="Komis nokidan 1 kg savatga, 38 000 so‘m"><span class="shop-text-1">Savatga</span><span class="shop-text-2">38 000 so‘m/kg</span></button>
+<div class="shop-box-3" data-has="4" hidden><button class="shop-btn-2" data-sub="4" data-focus="4" aria-label="Komis nokidan 1 kg olib tashlash">−</button><strong>Savatda <span data-qty="4">0</span> kg</strong></div>
+</div>
+</div>
+</article>
+</div>
+</div>
+<div class="shop-box-4" aria-hidden="true">
+<img class="shop-pic-2" src="assets/img/cloud-2.webp" alt="">
+<img class="shop-pic-3" src="assets/img/cloud-4.webp" alt="">
+<img class="shop-pic-4" src="assets/img/cloud-3.webp" alt="">
+</div>
+</section>
+
+<section data-x="cart" class="cart cart" aria-label="Savat">
+<canvas class="x-cgl" data-x="cgl" aria-hidden="true"></canvas>
+<div class="pile x-pile" data-x="pile" aria-hidden="true">
+<img class="cart-pic-1" data-if="empty" src="assets/img/pear-vilyams.webp" alt="">
+
+</div>
+<div class="cart-box-1">
+<h2 class="cart-h2-1">Savat</h2>
+<p class="cart-para-1" data-if="empty">Hozircha bo‘sh. Nok tanlang, u shu yerga tushadi.</p>
+<button class="cart-btn-1" data-if="empty" data-tip="Navlarga" data-act="goShop">Nok tanlash</button>
+<div class="cart-box-2" data-if="filled" hidden>
+<div class="cart-box-3" data-rows="1">
+
+</div>
+<div class="cart-box-4"><span>Jami</span><strong class="cart-strong-1"><span data-total="1">0 so‘m</span></strong></div>
+<div class="cart-box-2" data-if="open">
+<form class="cart-form-1" data-order="1">
+<div class="cart-box-5"><label for="nok-tel">Telefon raqamingiz</label><input class="cart-input-1" id="nok-tel" type="tel" required autocomplete="tel" placeholder="+998 90 000 00 00"></div>
+<button class="cart-btn-2" data-tip="Yuborish" type="submit">Buyurtma berish</button>
+</form>
+</div>
+<p class="sky-para-5" data-if="done" hidden role="status"><strong>Buyurtma tayyor.</strong> Bu portfolio namunasi, shuning uchun u hech kimga yuborilmadi.</p>
+</div>
+</div>
+</section>
+
+<section class="end" data-x="end" aria-label="Yakun">
+<div class="sky-box-1">
+<img class="x-ebg" data-x="ebg" src="assets/img/sky.webp" alt="">
+<canvas class="x-gl" data-x="egl" aria-hidden="true"></canvas>
+<div class="x-erig" data-x="erig">
+<div class="x-ehl" data-x="ehl"><div data-x="ehlp"><img class="sky-pic-5" src="assets/img/hand-left.webp" alt=""><img class="sky-pic-6" src="assets/img/cloud-5.webp" alt=""></div></div>
+<div class="x-ehr" data-x="ehr"><div data-x="ehrp"><img class="sky-pic-5" src="assets/img/hand-right.webp" alt=""><img class="sky-pic-7" src="assets/img/cloud-4.webp" alt=""></div></div>
+<div class="x-pear" data-x="epear" data-hit="pear" data-tip="Oling"><div class="x-ephys" data-x="ephys"><img class="idle end-pic-1" src="assets/img/pear-vilyams.webp" alt="Ikki qo‘l orasidagi nok"></div></div>
+</div>
+<div class="x-ebank" data-x="ebank">
+<div class="end-box-1"></div>
+<img class="sky-pic-11" src="assets/img/cloud-1.webp" alt="">
+<img class="end-pic-2" src="assets/img/cloud-2.webp" alt="">
+<img class="end-pic-3" src="assets/img/cloud-4.webp" alt="">
+<div class="herorow end-box-2">
+<h2 class="h1w endh end-h2-1">Qo‘l cho‘zing</h2>
+<div class="endb end-box-3">
+<button class="sky-btn-1" data-tip="Savatga" data-act="goCart">Savatni ochish</button>
+<button class="end-btn-1" data-tip="Tepaga" data-act="goTop">Osmonga qaytish</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+
+<header class="hd head-header-1">
+<button class="stk logo head-btn-1" data-tip="Tepaga" data-act="goTop" aria-label="Nok, sahifa boshiga">N<svg class="head-svg-1" aria-hidden="true" width="20" height="32" viewBox="0 0 20 32"><path d="M10 9C6.500 9 6.300 12.500 5.600 15.500C4.800 18.700 1 20 1 24.700C1 29 4.700 31.500 10 31.500S19 29 19 24.700C19 20 15.200 18.700 14.400 15.500C13.700 12.500 13.500 9 10 9Z" fill="#D9971A"></path><path d="M10 10C10 6 11 3 13 1" fill="none" stroke="#5A3A1C" stroke-width="2.200" stroke-linecap="round"></path></svg>k</button>
+<div class="head-box-1">
+<button class="hdnav head-btn-2" data-act="goShop">Navlar</button>
+<button class="head-btn-2" data-act="goCart">Savat<span data-kg="1"></span></button>
+<button class="head-btn-3" data-snd="1" data-act="toggleSound" aria-pressed="false">Ovozni yoqish</button>
+</div>
+</header>
+
+<div class="ruler hud-box-1" aria-hidden="true">
+<div class="hud-box-2"></div>
+<div data-x="mark" class="mk x-mark">9 000 m</div>
+</div>
+
+<canvas class="x-air" data-x="air" aria-hidden="true"></canvas>
+<div class="x-drops" data-x="drops" aria-hidden="true"></div>
+<div class="x-cross" data-x="cross" aria-hidden="true">
+<div class="x-cx" data-x="cx"></div>
+<div class="x-cy" data-x="cy"></div>
+<div class="x-cb" data-x="cb">
+<b class="hud-b-1"></b>
+<b class="hud-b-2"></b>
+<b class="hud-b-3"></b>
+<b class="hud-b-4"></b>
+<span class="x-ct" data-x="ct"></span>
+</div>
+</div>
+</div>
+<template id="row-tpl"><div class="row cart-box-6">
+<span class="cart-text-1" data-rname="1"></span>
+<span class="cart-text-2"><button class="cart-btn-3" data-sub="">−</button><span class="cart-text-3" data-rqty="1"></span><button class="cart-btn-3" data-add="">+</button></span>
+<span class="cart-text-4" data-rsum="1"></span>
+</div></template>
+<script src="assets/js/anime.min.js"></script>
+<script src="js/nok-fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
